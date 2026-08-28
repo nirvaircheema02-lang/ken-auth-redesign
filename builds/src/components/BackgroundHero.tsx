@@ -1,6 +1,6 @@
 import { Globe, TrendingUp, BarChart3 } from 'lucide-react';
-import { Container, SectionHeading, BodyText } from '@kenresearch/design-system/atoms';
-import { StatPairRow } from '@kenresearch/design-system/molecules';
+import { Container, SectionHeading, BodyText } from '@/vendor/ds/atoms';
+import { StatPairRow } from '@/vendor/ds/molecules';
 
 /**
  * BackgroundHero — page-background filler for the ken-auth-redesign Loop project.

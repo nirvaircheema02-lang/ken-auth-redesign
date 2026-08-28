@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Button, Divider, InlineLink } from '@kenresearch/design-system/atoms';
-import { Input } from '@kenresearch/design-system/ui/input';
+import { Button, Divider, InlineLink } from '@/vendor/ds/atoms';
+import { Input } from '@/vendor/ds/ui/input';
 import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
-} from '@kenresearch/design-system/ui/input-otp';
+} from '@/vendor/ds/ui/input-otp';
 import { LinkedInGlyph } from '../icons/LinkedInGlyph';
 
 export type EmailOtpPhase = 'collecting' | 'verifying';

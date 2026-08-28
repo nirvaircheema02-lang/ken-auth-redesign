@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Divider, InlineLink } from '@kenresearch/design-system/atoms';
+import { Button, Divider, InlineLink } from '@/vendor/ds/atoms';
 import { CheckCircle2 } from 'lucide-react';
 
 export interface SigninSuccessStepProps {

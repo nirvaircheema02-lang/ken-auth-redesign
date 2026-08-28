@@ -1,16 +1,16 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Badge, Button, InlineLink } from '@kenresearch/design-system/atoms';
-import { Input } from '@kenresearch/design-system/ui/input';
-import { Checkbox } from '@kenresearch/design-system/ui/checkbox';
+import { Badge, Button, InlineLink } from '@/vendor/ds/atoms';
+import { Input } from '@/vendor/ds/ui/input';
+import { Checkbox } from '@/vendor/ds/ui/checkbox';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@kenresearch/design-system/ui/select';
+} from '@/vendor/ds/ui/select';
 import { CheckCircle2 } from 'lucide-react';
 
 export interface ProfileData {

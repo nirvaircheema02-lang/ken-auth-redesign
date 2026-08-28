@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { SignupFlow } from '@/components/flows/SignupFlow';
 import { SigninFlow } from '@/components/flows/SigninFlow';
-import { TopNavigation } from '@kenresearch/design-system/organisms';
-import { Button } from '@kenresearch/design-system/atoms';
+import { TopNavigation } from '@/vendor/ds/organisms';
+import { Button } from '@/vendor/ds/atoms';
 import { BackgroundHero } from '@/components/BackgroundHero';
 import { KenLogo } from '@/components/KenLogo';
 
