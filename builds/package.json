@@ -1,0 +1,31 @@
+{
+  "name": "ken-auth-redesign",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3091",
+    "build": "next build",
+    "start": "next start -p 3091",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kenresearch/design-system": "workspace:*",
+    "@kenresearch/tokens": "workspace:*",
+    "framer-motion": "^12",
+    "lucide-react": "^1.24.0",
+    "next": "16.2.4",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@next/eslint-plugin-next": "^16.2.6",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}

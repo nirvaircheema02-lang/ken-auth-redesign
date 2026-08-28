@@ -1,0 +1,66 @@
+@import '@kenresearch/design-system/styles/base.css';
+@import '@kenresearch/design-system/styles/utilities.css';
+@import '@kenresearch/design-system/styles/editorial-light.css';
+@import '@kenresearch/design-system/styles/_safelist.generated.css';
+
+/* Root-cause fix (fix cycle iter 2, signup-email P1-1/P1-2):
+ * Tailwind v4's default content scanner never scans node_modules, and
+ * @kenresearch/design-system is consumed here as a workspace symlink INTO
+ * node_modules (see node_modules/@kenresearch/design-system -> ../../../../../design-system/core-v2).
+ * The regex-based `_safelist.generated.css` above (scripts/gen-ds-safelist.mjs)
+ * only captures arbitrary-value utilities (bg-[...], h-[...], etc.) and a few
+ * numeric/pseudo patterns — it has no pattern for bare static utilities
+ * (e.g. `overflow-hidden`) or slash-opacity utilities (e.g. `border-black/10`),
+ * so both silently never make it into compiled CSS no matter how many times
+ * the generator re-runs. That's what caused P1-1 (Button shimmer not clipped —
+ * Button.tsx's `overflow-hidden` was dropped) and P1-2 (Input has zero border —
+ * input.tsx's `border-black/10` etc. were dropped).
+ *
+ * Fix: point Tailwind's real scanner directly at the DS source so it parses
+ * every class DS components actually use (arbitrary values, slash-modifiers,
+ * bare statics, all of it) instead of relying on the incomplete generated
+ * safelist. This is project-local (this file only) and doesn't touch the
+ * shared design-system/ or scripts/ — those are out of Loop-builder scope.
+ * The _safelist.generated.css import above is left in place as a harmless
+ * belt-and-suspenders; this @source is what actually closes the gap. */
+@source "../../../../../design-system/core-v2/src/**/*.{ts,tsx}";
+
+/* Loop project surface: editorial-light only (auth modal is a light-surface flow). */
+body {
+  background: var(--semantic-surface-white, #fafafa);
+}
+
+/* Root-cause fix (fix cycle iter 2, signup-flow P2 #2): shadcn/ui's `Checkbox` (and other
+ * `ui/*` primitives ported into `design-system/core-v2/src/ui/`) reference `--primary` /
+ * `--primary-foreground` for their checked-state fill/foreground (see
+ * `design-system/core-v2/src/ui/checkbox.tsx`: `data-[state=checked]:bg-primary
+ * data-[state=checked]:text-primary-foreground`). Neither token is defined anywhere in
+ * the shared DS (`core-v2/src/styles/*.css`) or the canonical `design-system/tokens/build/
+ * tokens.css` — confirmed via live `getComputedStyle` returning an empty string for
+ * `--primary` in this project. That's why the checkbox's checked fill fell back to
+ * browser/UA-default black instead of brand-red: the component itself is correctly
+ * mapped/used, the token it depends on was simply never defined project-side. Fix: define
+ * both tokens here, project-locally, resolving to the real brand tokens — same pattern as
+ * the `@source` fix above (project-local `globals.css` only, shared design-system/ left
+ * untouched). Do NOT hand-override the Checkbox component's className instead — that
+ * would re-introduce the exact "approximate a mapped DS component with custom CSS"
+ * anti-pattern this fix avoids. */
+:root {
+  --primary: var(--color-brand-red);
+  --primary-foreground: var(--color-foundation-white, #ffffff);
+}
+
+/* Tailwind v4 only generates a `bg-primary`/`text-primary-foreground`/`border-primary`
+ * utility class when a `--color-primary` (Tailwind's theme-color namespace, distinct from
+ * the plain `--primary` semantic variable above) is registered via `@theme`. This DS never
+ * shipped shadcn's own default `@theme inline` block (only base.css/utilities.css/
+ * editorial-light.css were ported), so even after defining `--primary` above,
+ * `data-[state=checked]:bg-primary` on Checkbox was compiling to nothing — confirmed live:
+ * checked-state background stayed `rgba(0,0,0,0)` (transparent) and border fell back to a
+ * plain black default, not brand-red. This block bridges the two namespaces so the
+ * already-correct component className actually resolves, without touching the shared
+ * design-system/ or hand-overriding Checkbox's own classes. */
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+}
