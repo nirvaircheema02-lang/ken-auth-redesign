@@ -7,6 +7,11 @@ export interface SigninSuccessStepProps {
   email: string;
   onContinueBrowsing: () => void;
   onBrowseReports: () => void;
+  /** Shared Auth variant (ken-auth-redesign Part A/D) — threaded down for API consistency
+      with the other steps, but intentionally unused here: this step already has no eyebrow
+      in V1 (confirmed by inspection), so V1 and V2 render identically. Optional, defaults
+      to 'v1'. */
+  variant?: 'v1' | 'v2';
 }
 
 /**
@@ -43,11 +48,11 @@ export function SigninSuccessStep({ email, onContinueBrowsing, onBrowseReports }
         </div>
       </div>
 
-      {/* Heading — Copy Lock, no eyebrow (confirmed absent) */}
+      {/* Heading — Copy Lock, no eyebrow (confirmed absent). font-serif (Part B item 4). */}
       <h1
         id="signin-success-heading"
-        className="text-black font-bold mb-2"
-        style={{ fontFamily: 'var(--typography-family-body)', fontSize: 'var(--typography-size-xl)' }}
+        className="text-black font-medium mb-2"
+        style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--typography-size-xl)' }}
       >
         Welcome back
       </h1>
@@ -59,9 +64,10 @@ export function SigninSuccessStep({ email, onContinueBrowsing, onBrowseReports }
       </p>
 
       {/* Info panel — 2 rows (Signed in as / Status), composed from Divider + typography,
-          no dedicated DS component exists (spec Uncertainty #12) */}
+          no dedicated DS component exists (spec Uncertainty #12). mb-6 -> mb-5 (Part B item
+          6, one-token tightening pass). */}
       <div
-        className="rounded-[var(--radius-button)] px-5 py-4 mb-6 text-left"
+        className="rounded-[var(--radius-button)] px-5 py-4 mb-5 text-left"
         style={{ backgroundColor: 'var(--color-ramp-black-50)' }}
       >
         <div className="flex items-center justify-between py-2">

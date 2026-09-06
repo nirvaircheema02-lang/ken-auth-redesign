@@ -3,19 +3,30 @@
 import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AuthModal } from '../AuthModal';
+import { useAuthVariant } from '@/lib/authVariant';
+import { useAuthEmail } from '@/lib/authEmail';
 import { EmailOtpStep, type EmailOtpStepCopy } from '../screens/EmailOtpStep';
 import { CompleteProfileStep, type ProfileData } from '../screens/CompleteProfileStep';
 import { SignupSuccessStep } from '../screens/SignupSuccessStep';
+import { markAccountAsRegistered } from '@/lib/mockAccountCheck';
 
 export type SignupStep = 'emailOtp' | 'profile' | 'success';
 
 /** Copy set fed to the shared `EmailOtpStep` — every string transcribed verbatim from
     `signup-flow.spec.md`'s Step 1 + Step 2 Copy Lock (otp-inline-refinement.spec.md §3:
     "Copy Lock — confirmed unchanged"). Only the DOM slot/timing each string renders into
-    has changed, never the string itself. */
+    has changed, never the string itself. This is the V1 copy set — selected when the
+    shared Auth preview variant (`useAuthVariant()`) is 'v1' (the default).
+    Collecting-phase eyebrow (prior pass — user-directed, applies to V1 only, extending the
+    V2-only removal below to both variants): 'GET STARTED' -> '' (removed, not just emptied
+    text — `EmailOtpStep` conditionally omits the eyebrow `<p>` entirely, same discipline as
+    V2). Verifying-phase eyebrow (this pass — user-directed, extends the same eyebrow-removal
+    discipline to the remaining V1-only eyebrow): 'VERIFY YOUR EMAIL' -> '' (removed, same
+    conditional-render discipline — no stray empty `<p>`). After this change V1 and V2 both
+    have zero eyebrows anywhere in this flow. */
 const SIGNUP_EMAIL_OTP_COPY: EmailOtpStepCopy = {
   collecting: {
-    eyebrow: 'GET STARTED',
+    eyebrow: '',
     heading: 'Create your account',
     subcopy: 'Use your work email to create your Ken Research account.',
     helperText: 'Use your professional email address.',
@@ -24,7 +35,33 @@ const SIGNUP_EMAIL_OTP_COPY: EmailOtpStepCopy = {
     footerLinkLabel: 'Sign in',
   },
   verifying: {
-    eyebrow: 'VERIFY YOUR EMAIL',
+    eyebrow: '',
+    heading: 'Enter verification code',
+    subcopy: (maskedEmail) => `We sent a 6-digit verification code to ${maskedEmail}.`,
+    primaryCta: 'Verify & continue',
+    footerLinkLabel: 'Back to sign up',
+  },
+};
+
+/** V2 "Cleaner Auth Direction" copy (ken-auth-redesign Part D — no Figma reference exists
+    for V2; this is a principled design-judgment call, disclosed in the build report). Every
+    eyebrow is emptied (`''`) — `EmailOtpStep` conditionally omits the eyebrow `<p>` rather
+    than rendering an empty one. Headings/CTAs/footer strings are otherwise unchanged from
+    V1: "Create your account" already begins the card once the eyebrow above it is gone, and
+    "Enter verification code" reads clearly without "VERIFY YOUR EMAIL" above it. Subcopy
+    kept as-is (functional context, not redundant labeling) rather than tightened further. */
+const SIGNUP_EMAIL_OTP_COPY_V2: EmailOtpStepCopy = {
+  collecting: {
+    eyebrow: '',
+    heading: 'Create your account',
+    subcopy: 'Use your work email to create your Ken Research account.',
+    helperText: 'Use your professional email address.',
+    primaryCta: 'Continue with work email',
+    footerPrefix: 'Already have an account?',
+    footerLinkLabel: 'Sign in',
+  },
+  verifying: {
+    eyebrow: '',
     heading: 'Enter verification code',
     subcopy: (maskedEmail) => `We sent a 6-digit verification code to ${maskedEmail}.`,
     primaryCta: 'Verify & continue',
@@ -101,15 +138,23 @@ const STEP_HEADING_ID: Record<SignupStep, string> = {
  * reference's literal demo values are read as example content, reinforcing that this flow
  * should be wired to real state rather than the reference's hardcoded strings).
  *
+ * `email` itself (ken-auth-redesign Part B, this pass) is no longer this component's own
+ * local `useState('')` — it's read from `useAuthEmail()`, a Context shared with
+ * `SigninFlow.tsx`, so switching flows (footer link or the inline wrong-flow nudge in
+ * `EmailOtpStep.tsx`) never loses what the user already typed. `step`/`profile` stay local
+ * — only the email value needed to move up.
+ *
  * All 3 mock-backend transition points are marked `// TODO: replace w/ real ... API` at
  * their call sites in the child step components — no real backend exists for this Loop
  * project (mock-only per workspace scope).
  */
 export function SignupFlow({ isOpen, onClose, onSwitchToSignin }: SignupFlowProps) {
   const [step, setStep] = useState<SignupStep>('emailOtp');
-  const [email, setEmail] = useState('');
+  const { email, setEmail } = useAuthEmail();
   const [profile, setProfile] = useState<ProfileData>(EMPTY_PROFILE);
   const prefersReducedMotion = useReducedMotion();
+  const { variant } = useAuthVariant();
+  const emailOtpCopy = variant === 'v2' ? SIGNUP_EMAIL_OTP_COPY_V2 : SIGNUP_EMAIL_OTP_COPY;
 
   const handleClose = () => {
     onClose();
@@ -137,9 +182,11 @@ export function SignupFlow({ isOpen, onClose, onSwitchToSignin }: SignupFlowProp
               }));
               setStep('profile');
             }}
-            onSignInClick={onSwitchToSignin}
-            copy={SIGNUP_EMAIL_OTP_COPY}
+            onSwitchFlow={onSwitchToSignin}
+            copy={emailOtpCopy}
             headingId={STEP_HEADING_ID.emailOtp}
+            flowKind="signup"
+            variant={variant}
           />
         );
       case 'profile':
@@ -147,8 +194,19 @@ export function SignupFlow({ isOpen, onClose, onSwitchToSignin }: SignupFlowProp
           <CompleteProfileStep
             profile={profile}
             onProfileChange={setProfile}
-            onSubmit={() => setStep('success')}
+            onSubmit={() => {
+              // ken-auth-redesign Part B (logic-only pass): the ONE call site for
+              // markAccountAsRegistered() — fired exactly at true Create Account
+              // completion (Complete Profile successfully submitted, about to show
+              // Account Ready), never earlier and never if the user abandons the flow
+              // before this point. Persists (localStorage-backed, see
+              // `lib/mockAccountCheck.ts`) so a later sign-in attempt with this same
+              // email — this session or after a page refresh — is treated as existing.
+              markAccountAsRegistered(email);
+              setStep('success');
+            }}
             onSignInClick={onSwitchToSignin}
+            variant={variant}
           />
         );
       case 'success':
@@ -159,6 +217,7 @@ export function SignupFlow({ isOpen, onClose, onSwitchToSignin }: SignupFlowProp
             companyName={profile.companyName}
             onContinueBrowsing={handleClose}
             onBrowseReports={handleClose}
+            variant={variant}
           />
         );
     }

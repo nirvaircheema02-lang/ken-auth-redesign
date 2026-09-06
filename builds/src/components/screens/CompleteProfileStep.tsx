@@ -30,6 +30,12 @@ export interface CompleteProfileStepProps {
       to a no-op so existing call sites that haven't been updated yet don't break (Loop
       wiring pass, `signin-flow.spec.md` task item 5). */
   onSignInClick?: () => void;
+  /** Shared Auth variant (ken-auth-redesign Part A/D) — threaded down for API consistency
+      with the other steps (matches `SigninSuccessStep`/`SignupSuccessStep`'s convention),
+      but intentionally unused here since this pass: the eyebrow this once toggled ('ACCOUNT
+      SETUP') is now removed unconditionally in both V1 and V2, so this step renders
+      identically regardless of variant. Optional, defaults to 'v1'. */
+  variant?: 'v1' | 'v2';
 }
 
 const COUNTRY_CODES = ['+91', '+1', '+44', '+61', '+65'];
@@ -56,7 +62,12 @@ const COUNTRY_CODES = ['+91', '+1', '+44', '+61', '+65'];
  * ("Nirvair Singh" / "98765 43210" / "Ken Research"), per spec Uncertainty #5's reading
  * that those are demo/example content, not literal placeholder copy to lock verbatim.
  */
-export function CompleteProfileStep({ profile, onProfileChange, onSubmit, onSignInClick }: CompleteProfileStepProps) {
+export function CompleteProfileStep({
+  profile,
+  onProfileChange,
+  onSubmit,
+  onSignInClick,
+}: CompleteProfileStepProps) {
   const [submitAttempted, setSubmitAttempted] = useState(false);
 
   const handleSubmit = (e: FormEvent) => {
@@ -70,39 +81,56 @@ export function CompleteProfileStep({ profile, onProfileChange, onSubmit, onSign
 
   return (
     <>
-      {/* Eyebrow — Copy Lock */}
-      <p
-        className="text-[var(--color-brand-red)] font-medium uppercase tracking-wide mb-2"
-        style={{ fontSize: 'var(--typography-size-xs)' }}
-      >
-        ACCOUNT SETUP
-      </p>
+      {/* Eyebrow — removed entirely (this pass — user-directed, applies to BOTH V1 and V2,
+          not variant-conditional): 'ACCOUNT SETUP' -> removed. Was previously omitted only
+          in V2 (ken-auth-redesign Part D: "remove eyebrow, simplify"); this extends that same
+          removal to V1 so the heading becomes the first element in the card in both variants.
+          No conditional render remains here — the `<p>` is gone, not hidden/emptied. */}
 
-      {/* Heading — Copy Lock */}
+      {/* Heading — Copy Lock. font-serif (ken-auth-redesign Part B item 4): headings use the
+          real DS Noto Serif token, not the DM Sans body token. */}
       <h1
         id="complete-profile-heading"
-        className="text-black font-bold mb-2"
-        style={{ fontFamily: 'var(--typography-family-body)', fontSize: 'var(--typography-size-xl)' }}
+        className="text-black font-medium mb-2"
+        style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--typography-size-xl)' }}
       >
         Complete your profile
       </h1>
 
-      {/* Subcopy — Copy Lock */}
-      <p className="text-black/60 mb-3 leading-relaxed" style={{ fontSize: 'var(--typography-size-sm)' }}>
-        Your work email is verified. Add a few details to finish creating your account.
+      {/* Subcopy — Copy Lock. Shortened this pass (explicit user-directed copy change, task
+          brief for this fix cycle only — not a self-initiated Copy Lock deviation): dropped
+          "Add a few details to finish creating your account." entirely, keeping only "Your
+          work email is verified." so the line renders on one line at the modal's 360px
+          content column instead of wrapping to two. Saves a full line of text height
+          (`leading-relaxed` @ `--typography-size-sm` 16px ≈ 26px/line), which is the single
+          largest contributor to this pass's height-reduction target (card's natural,
+          unclamped height went 701px→623px overall — copy shortening + the margin
+          step-downs documented throughout this file, see build report for the full
+          before/after ledger). mb-3→mb-2 (this pass, second trim round — user-directed
+          one-viewport fit): this step doesn't feed straight into a field (the pill sits between it and
+          the first label, unlike other steps' subcopy→field pattern), so it isn't the
+          protected "copy→field" rhythm — real DS token, `--spacing-3`(12px)→`--spacing-2`
+          (8px). */}
+      <p className="text-black/60 mb-2 leading-relaxed" style={{ fontSize: 'var(--typography-size-sm)' }}>
+        Your work email is verified.
       </p>
 
-      {/* Status pill — Copy Lock. mb-6→mb-5 (iter2 P2 geometry fix): trims 4px of redundant
-          vertical rhythm between the pill and the form's first field — the subcopy above
-          already carries its own mb-3 separation, so mb-6 here double-counted spacing.
-          No field/content removed, just tightened rhythm to rebuild headroom against the
-          modal's max-height ceiling (see also the company-name helper fix below). */}
-      <Badge variant="pill" size="sm" theme="success" icon={<CheckCircle2 size={14} />} className="mb-5">
+      {/* Status pill — Copy Lock. mb-6→mb-5 (iter2 P2 geometry fix, prior pass), mb-5→mb-4→
+          mb-3 (this pass, two trim rounds — user-directed one-viewport-fit compaction): the
+          subcopy above already carries its own separation, so mb-5/mb-4 here still
+          double-counted rhythm on top of that. `--spacing-3` (12px) is the real DS token
+          landed on — one step short of the label→field floor (`--spacing-2`/8px) used
+          elsewhere in this form, keeping the pill visually distinct as its own element
+          rather than reading as glued to "Full name". */}
+      <Badge variant="pill" size="sm" theme="success" icon={<CheckCircle2 size={14} />} className="mb-3">
         Email verified
       </Badge>
 
       <form onSubmit={handleSubmit} noValidate>
-        {/* Full name — Copy Lock label */}
+        {/* Full name — Copy Lock label. Field mb-5→mb-4→mb-3 (two trim rounds — user-directed
+            one-viewport-fit compaction): real DS token step-down,
+            `--spacing-5`(20px)→`--spacing-4`(16px)→`--spacing-3`(12px). Input's own 48px
+            height (`--button-height-md`) is untouched — only the gap after it changed. */}
         <label htmlFor="full-name" className="block text-black font-medium mb-2" style={{ fontSize: 'var(--typography-size-sm)' }}>
           Full name
         </label>
@@ -116,14 +144,18 @@ export function CompleteProfileStep({ profile, onProfileChange, onSubmit, onSign
           aria-invalid={submitAttempted && !profile.fullName}
           placeholder="Jane Doe"
           autoComplete="name"
-          className="h-[var(--button-height-md)] px-4 mb-5"
+          className="h-[var(--button-height-md)] px-4 mb-3"
         />
 
-        {/* Phone number — Copy Lock label, compound country-code select + number input */}
+        {/* Phone number — Copy Lock label, compound country-code select + number input.
+            Row mb-5→mb-4→mb-3 (two trim rounds — user-directed one-viewport-fit compaction):
+            real DS token step-down, `--spacing-5`(20px)→`--spacing-4`(16px)→
+            `--spacing-3`(12px). Select trigger + Input both keep their own real 48px
+            (`--button-height-md`) height — only the row's own bottom gap changed. */}
         <label className="block text-black font-medium mb-2" style={{ fontSize: 'var(--typography-size-sm)' }}>
           Phone number
         </label>
-        <div className="flex gap-2 mb-5">
+        <div className="flex gap-2 mb-3">
           <Select
             value={profile.countryCode}
             onValueChange={(v) => onProfileChange({ ...profile, countryCode: v })}
@@ -191,15 +223,22 @@ export function CompleteProfileStep({ profile, onProfileChange, onSubmit, onSign
           autoComplete="organization"
           className="h-[var(--button-height-md)] px-4"
         />
-        {/* mb-6→mb-4 (iter2 P2 geometry fix): the checkbox row below already has its own
-            top alignment via `items-start`; mb-6 here plus the checkbox row's implicit
-            spacing was more rhythm than the reference calls for. Trims another 8px. */}
-        <p className="text-[var(--semantic-ink-subtle)] mt-2 mb-4" style={{ fontSize: 'var(--typography-size-xs)' }}>
+        {/* mb-6→mb-4→mb-3→mb-2 (three trim rounds across two passes — user-directed
+            one-viewport-fit compaction): the checkbox row below already has its own top
+            alignment via `items-start`; mb-3 here still doubled up with its implicit
+            spacing. Landed on `--spacing-2`(8px), matching the label→field floor used
+            elsewhere in this form. `mt-2` (field→helper gap) left untouched per task scope. */}
+        <p className="text-[var(--semantic-ink-subtle)] mt-2 mb-2" style={{ fontSize: 'var(--typography-size-xs)' }}>
           Auto-detected from your work email. You can edit this.
         </p>
 
-        {/* Terms checkbox — Copy Lock, 2 embedded InlineLinks */}
-        <div className="flex items-start gap-3 mb-5">
+        {/* Terms checkbox — Copy Lock, 2 embedded InlineLinks. mb-5→mb-4→mb-3 (two trim
+            rounds — user-directed compaction): real DS token step-down,
+            `--spacing-5`(20px)→`--spacing-4`(16px)→`--spacing-3`(12px). This gap also serves
+            as CTA separation (checkbox block to the "Create account" button directly below)
+            — kept one step above the form's tightest (8px) floor so the CTA still reads as
+            a deliberate, separated action rather than glued to the terms copy. */}
+        <div className="flex items-start gap-3 mb-3">
           <Checkbox
             id="agree-terms"
             checked={profile.agreedToTerms}
@@ -234,8 +273,11 @@ export function CompleteProfileStep({ profile, onProfileChange, onSubmit, onSign
           InlineLink `variant="solid"` (was rendering the `default` black+underline look).
           Wiring fix (signin-flow.spec.md task item 5): switches the modal to the real
           SigninFlow instead of a dead `href="/login"`, same pattern as Step 1's equivalent
-          link. */}
-      <p className="text-black/60 mt-5 text-center" style={{ fontSize: 'var(--typography-size-sm)' }}>
+          link. mt-5→mt-4→mt-3 (two trim rounds — user-directed compaction): real DS token
+          step-down, `--spacing-5`(20px)→`--spacing-4`(16px)→`--spacing-3`(12px) — still a
+          clearly separated, deliberate gap above the "Create account" button, not glued to
+          it. */}
+      <p className="text-black/60 mt-3 text-center" style={{ fontSize: 'var(--typography-size-sm)' }}>
         Already have an account?{' '}
         <InlineLink
           href="#"

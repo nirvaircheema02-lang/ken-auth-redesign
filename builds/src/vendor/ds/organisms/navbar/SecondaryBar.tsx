@@ -21,6 +21,9 @@ export interface SecondaryBarProps {
   >;
   /** Injected company dropdown content — keeps package boundary clean */
   companyDropdown?: ReactNode;
+  /** EXPERIMENTAL (ken-auth-redesign Part E) — forwarded to `AuthButtons`' `combinedEntry`
+      prop. See `AuthButtons.tsx` for the full rationale. Optional, default `false`. */
+  combinedAuthEntry?: boolean;
 }
 
 /**
@@ -41,6 +44,7 @@ export function SecondaryBar({
   user,
   authPopover,
   companyDropdown,
+  combinedAuthEntry = false,
 }: SecondaryBarProps) {
   return (
     <div
@@ -87,6 +91,7 @@ export function SecondaryBar({
             <AuthButtons
               onSignIn={() => authPopover.onNavigate('/auth?mode=signin')}
               onSignUp={() => authPopover.onNavigate('/auth?mode=signup')}
+              combinedEntry={combinedAuthEntry}
             />
           )}
         </div>

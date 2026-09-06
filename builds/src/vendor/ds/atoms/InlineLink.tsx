@@ -85,9 +85,9 @@ export function InlineLink({
         onDark
           ? 'text-white/70 underline decoration-white/40 decoration-1 underline-offset-2 hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black'
           : variant === 'solid'
-            ? 'text-[var(--color-brand-red)] no-underline hover:text-[var(--color-brand-red)] hover:bg-[var(--color-ramp-warm-100)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-red)] focus-visible:ring-offset-2'
+            ? 'text-[var(--color-brand-red)] no-underline hover:underline hover:text-[var(--color-brand-red)] hover:bg-[var(--color-ramp-warm-100)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-red)] focus-visible:ring-offset-2'
             : variant === 'muted'
-              ? 'text-[var(--semantic-ink-muted)] no-underline hover:text-[var(--surface-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-red)] focus-visible:ring-offset-2'
+              ? 'text-[var(--semantic-ink-muted)] no-underline hover:underline hover:text-[var(--surface-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-red)] focus-visible:ring-offset-2'
               : 'text-[var(--surface-text)] underline decoration-[var(--color-brand-red)] decoration-1 underline-offset-2 hover:text-[var(--color-brand-red)] hover:bg-[var(--color-ramp-warm-100)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-red)] focus-visible:ring-offset-2',
         className,
       )}

@@ -30,6 +30,13 @@ export interface TopNavigationProps {
   companyDropdown?: (isOpen: boolean) => ReactNode;
   /** Mobile menu — render function receiving (isOpen, onClose) */
   mobileMenu?: (isOpen: boolean, onClose: () => void) => ReactNode;
+  /** EXPERIMENTAL (ken-auth-redesign Part E) — forwarded to `SecondaryBar` ->
+      `AuthButtons`' `combinedEntry` prop: renders one combined "Sign in / Register" entry
+      point instead of the separate Sign in / Sign up pair. Additive + optional (default
+      `false`); every other consumer of this vendored `TopNavigation.tsx` is unaffected.
+      Independent of `PreviewToggle` — see `page.tsx` for how it's wired to the shared Auth
+      preview variant. */
+  combinedAuthEntry?: boolean;
 }
 
 /**
@@ -100,6 +107,7 @@ export function TopNavigation({
   ctaButton,
   companyDropdown,
   mobileMenu,
+  combinedAuthEntry = false,
 }: TopNavigationProps) {
   const shouldReduceMotion = useReducedMotion();
   const dropdown = useNavDropdown();
@@ -145,6 +153,7 @@ export function TopNavigation({
         user={user}
         authPopover={authPopoverConfig}
         companyDropdown={companyDropdown?.(dropdown.activeDropdown === 'company')}
+        combinedAuthEntry={combinedAuthEntry}
       />
 
       <div className="sticky top-0 z-[50] w-full" onMouseLeave={dropdown.handleMouseLeave}>

@@ -7,6 +7,9 @@ import { TopNavigation } from '@/vendor/ds/organisms';
 import { Button } from '@/vendor/ds/atoms';
 import { BackgroundHero } from '@/components/BackgroundHero';
 import { KenLogo } from '@/components/KenLogo';
+import { AuthVariantProvider, useAuthVariant } from '@/lib/authVariant';
+import { AuthEmailProvider } from '@/lib/authEmail';
+import { PreviewToggle } from '@/components/PreviewToggle';
 
 type AuthMode = 'signup' | 'signin';
 
@@ -69,10 +72,31 @@ type AuthMode = 'signup' | 'signin';
  * `SigninFlow`, "Sign in" in `SignupFlow`'s Step 1/Step 3 footers) calls `setAuthMode`
  * directly rather than going back through `onNavigate`, since those are in-modal switches,
  * not navbar-triggered navigation.
+ *
+ * `AuthEmailProvider` (ken-auth-redesign Part B, this pass) wraps the tree alongside
+ * `AuthVariantProvider` so `SignupFlow`/`SigninFlow` share ONE `email` value instead of
+ * each owning its own local `useState('')` — switching between the two flows (footer link
+ * or the inline wrong-flow nudge added in Part C) now preserves whatever the user already
+ * typed. See `src/lib/authEmail.tsx`.
  */
 export default function Home() {
+  // AuthVariantProvider (ken-auth-redesign Part A) wraps the whole page tree so both
+  // `PreviewToggle` (writes the variant) and `HomeContent` (reads it, via `useAuthVariant()`,
+  // to pick V1/V2 copy for the mounted flows + the Part E combined navbar entry) share the
+  // exact same React state — no prop-drilling a variant flag through every layer by hand.
+  return (
+    <AuthVariantProvider>
+      <AuthEmailProvider>
+        <HomeContent />
+      </AuthEmailProvider>
+    </AuthVariantProvider>
+  );
+}
+
+function HomeContent() {
   const [isOpen, setIsOpen] = useState(true);
   const [authMode, setAuthMode] = useState<AuthMode>('signup');
+  const { variant } = useAuthVariant();
 
   const handleAuthNavigate = (path: string) => {
     // `/auth?mode=signin` -> SigninFlow, `/auth?mode=signup` (or anything else) -> SignupFlow.
@@ -83,6 +107,9 @@ export default function Home() {
 
   return (
     <>
+      {/* PreviewToggle (ken-auth-redesign Part A) — TEMPORARY internal review control, not
+          part of the product. See PreviewToggle.tsx for the full rationale + removal note. */}
+      <PreviewToggle />
       <TopNavigation
         logo={<KenLogo />}
         onLogoClick={() => console.log('[TopNavigation] logo clicked — no home route wired yet')}
@@ -98,6 +125,11 @@ export default function Home() {
             Book discovery call
           </Button>
         }
+        // EXPERIMENTAL / exploratory (ken-auth-redesign Part E, independent of PreviewToggle):
+        // V2 preview shows ONE combined "Sign in / Register" navbar entry point instead of the
+        // separate Sign in / Sign up pair; V1 preview is untouched. See AuthButtons.tsx for the
+        // additive prop this threads through (SecondaryBar -> AuthButtons).
+        combinedAuthEntry={variant === 'v2'}
       />
       <main className="min-h-screen bg-[var(--semantic-surface-white,#fafafa)]">
         <BackgroundHero />

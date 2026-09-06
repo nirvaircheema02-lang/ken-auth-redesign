@@ -366,7 +366,19 @@ export function Button({
     variantClass,
     fullWidth ? 'w-full' : pill ? 'inline-flex w-auto flex-shrink-0' : iconOnly ? '' : 'w-full sm:w-auto',
     disabled || loading ? 'cursor-not-allowed' : 'cursor-pointer',
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-red)] focus-visible:ring-offset-2',
+    /* Fix (ken-auth-redesign Part B/C render-safety pass): `primary`/`brand`/light-`secondary`
+       variants set an inline `style.boxShadow` (the shimmer glow's rest/hover shadow, see
+       `variantInlineStyle` below) that silently WON over this focus-visible ring — inline
+       styles always beat class-based CSS for the same property regardless of specificity,
+       so the ring was computed correctly (className present, `:focus-visible` matched) but
+       never painted. Verified live via keyboard-Tab + getComputedStyle before this fix (ring
+       box-shadow absent from the rendered value) and after (present). `!` forces `!important`
+       on the ring utilities so they win over the inline shadow — same override pattern this
+       project already uses in `CompleteProfileStep.tsx`'s `SelectTrigger` height fix for an
+       analogous inline/class specificity conflict, not a new custom-CSS system. Harmless for
+       variants with no inline `boxShadow` (ghost, dark-secondary) since there's nothing to
+       out-rank there. */
+    'focus-visible:outline-none focus-visible:!ring-2 focus-visible:!ring-[var(--color-brand-red)] focus-visible:!ring-offset-2',
     className,
   );
 

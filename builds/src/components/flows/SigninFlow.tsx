@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AuthModal } from '../AuthModal';
+import { useAuthVariant } from '@/lib/authVariant';
+import { useAuthEmail } from '@/lib/authEmail';
 import { EmailOtpStep, type EmailOtpStepCopy } from '../screens/EmailOtpStep';
 import { SigninSuccessStep } from '../screens/SigninSuccessStep';
 
@@ -15,19 +17,59 @@ export type SigninStep = 'emailOtp' | 'success';
     heading/subcopy/helper/footer strings throughout; only the primary CTA's collecting-phase
     label ("Continue with work email") happens to already match sign-up's. Only the DOM
     slot/timing each string renders into has changed vs. the pre-merge `SigninEmail.tsx`/
-    `SigninOtpStep.tsx` (now retired), never the strings themselves. */
+    `SigninOtpStep.tsx` (now retired), never the strings themselves.
+    This is the V1 copy set, selected when the shared Auth preview variant is 'v1' (default).
+    `footerPrefix` (ken-auth-redesign Part B item 7 — explicit user-directed copy change,
+    applies to both V1 and V2): 'New to Ken Research?' -> "Don't have an account?".
+    `footerLinkLabel` stays 'Create account', unchanged.
+    Collecting-phase eyebrow (prior pass — user-directed, applies to V1 only, extending the
+    V2-only removal below to both variants): 'WELCOME BACK' -> '' (removed, not just emptied
+    text — `EmailOtpStep` conditionally omits the eyebrow `<p>` entirely, same discipline as
+    V2). Verifying-phase eyebrow (this pass — user-directed, extends the same eyebrow-removal
+    discipline to the remaining V1-only eyebrow): 'SECURITY CHECK' -> '' (removed, same
+    conditional-render discipline — no stray empty `<p>`). After this change V1 and V2 both
+    have zero eyebrows anywhere in this flow. */
 const SIGNIN_EMAIL_OTP_COPY: EmailOtpStepCopy = {
   collecting: {
-    eyebrow: 'WELCOME BACK',
+    eyebrow: '',
     heading: 'Sign in',
     subcopy: 'Sign in to your Ken Research account using your registered work email.',
     helperText: 'Use your registered professional email address.',
     primaryCta: 'Continue with work email',
-    footerPrefix: 'New to Ken Research?',
+    footerPrefix: "Don't have an account?",
     footerLinkLabel: 'Create account',
   },
   verifying: {
-    eyebrow: 'SECURITY CHECK',
+    eyebrow: '',
+    heading: 'Verify your sign in',
+    subcopy: (maskedEmail) => `We sent a 6-digit verification code to ${maskedEmail}.`,
+    primaryCta: 'Verify & sign in',
+    footerLinkLabel: 'Back to sign in',
+  },
+};
+
+/** V2 "Cleaner Auth Direction" copy (ken-auth-redesign Part D — design-judgment call, no
+    Figma reference for V2, disclosed in the build report). Eyebrows emptied (`''`) —
+    `EmailOtpStep` conditionally omits the eyebrow `<p>` rather than rendering an empty one.
+    Sign-in's collecting subcopy is additionally tightened per Part D's explicit "simplify
+    Sign-in heading structure" instruction: the V1 sentence ("Sign in to your Ken Research
+    account using your registered work email.") is shortened to a single clause that keeps
+    the one functionally load-bearing detail (registered WORK email) without restating the
+    product name back to a user already on its sign-in screen. Heading stays "Sign in"
+    (already minimal); verifying heading stays "Enter"->"Verify your sign in" unchanged,
+    clear without its eyebrow. `footerPrefix` carries the same Part B item 7 change as V1. */
+const SIGNIN_EMAIL_OTP_COPY_V2: EmailOtpStepCopy = {
+  collecting: {
+    eyebrow: '',
+    heading: 'Sign in',
+    subcopy: 'Sign in with your registered work email.',
+    helperText: 'Use your registered professional email address.',
+    primaryCta: 'Continue with work email',
+    footerPrefix: "Don't have an account?",
+    footerLinkLabel: 'Create account',
+  },
+  verifying: {
+    eyebrow: '',
     heading: 'Verify your sign in',
     subcopy: (maskedEmail) => `We sent a 6-digit verification code to ${maskedEmail}.`,
     primaryCta: 'Verify & sign in',
@@ -78,13 +120,21 @@ const STEP_HEADING_ID: Record<SigninStep, string> = {
  * masks the email entered during `collecting`, and the success step's info panel echoes it
  * back.
  *
+ * `email` itself (ken-auth-redesign Part B, this pass) is no longer this component's own
+ * local `useState('')` — it's read from `useAuthEmail()`, a Context shared with
+ * `SignupFlow.tsx`, so switching flows (footer link or the inline wrong-flow nudge in
+ * `EmailOtpStep.tsx`) never loses what the user already typed. `step` stays local — only
+ * the email value needed to move up.
+ *
  * The mock OTP-verification transition point is marked `// TODO: replace w/ real ... API`
  * inside the shared `EmailOtpStep.tsx` — no real backend exists for this Loop project.
  */
 export function SigninFlow({ isOpen, onClose, onSwitchToSignup }: SigninFlowProps) {
   const [step, setStep] = useState<SigninStep>('emailOtp');
-  const [email, setEmail] = useState('');
+  const { email, setEmail } = useAuthEmail();
   const prefersReducedMotion = useReducedMotion();
+  const { variant } = useAuthVariant();
+  const emailOtpCopy = variant === 'v2' ? SIGNIN_EMAIL_OTP_COPY_V2 : SIGNIN_EMAIL_OTP_COPY;
 
   const handleClose = () => {
     onClose();
@@ -103,14 +153,21 @@ export function SigninFlow({ isOpen, onClose, onSwitchToSignup }: SigninFlowProp
             email={email}
             onEmailChange={setEmail}
             onVerified={() => setStep('success')}
-            onSignInClick={onSwitchToSignup}
-            copy={SIGNIN_EMAIL_OTP_COPY}
+            onSwitchFlow={onSwitchToSignup}
+            copy={emailOtpCopy}
             headingId={STEP_HEADING_ID.emailOtp}
+            flowKind="signin"
+            variant={variant}
           />
         );
       case 'success':
         return (
-          <SigninSuccessStep email={email} onContinueBrowsing={handleClose} onBrowseReports={handleClose} />
+          <SigninSuccessStep
+            email={email}
+            onContinueBrowsing={handleClose}
+            onBrowseReports={handleClose}
+            variant={variant}
+          />
         );
     }
   };

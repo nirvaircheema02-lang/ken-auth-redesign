@@ -77,27 +77,159 @@ export interface AuthModalProps {
  * + 5×8px gaps = 328px, was left-packed with 72px slack at 400px, now 56px slack at 384px —
  * centering splits that evenly rather than leaving it one-sided).
  *
- * Padding correction (this iteration — explicit user-directed, supersedes the `--spacing-5`
- * step above mid-flight): padding moves one real DS token back up, `--spacing-5` (20px) →
- * `--spacing-6` (24px) (`p-5` → `p-6`). Verified against the actual token, not assumed:
- * `design-system/tokens/build/tokens.css:260` defines `--spacing-6: 1.5rem` (24px) — confirmed
- * live via `getComputedStyle`, not read off the file alone. Tailwind v4's own default
- * `spacing-*` scale (`N × 0.25rem`) puts its stock `p-6` utility at exactly `1.5rem`/24px too,
- * the same value as this DS's `--spacing-6` token, so the bare Tailwind class is used directly
- * (no arbitrary-value `p-[var(--spacing-6)]` override needed) — matching the same
- * bare-class-when-it-matches pattern this file's own `p-5` used for `--spacing-5` one pass
- * earlier (this file's prior comment above documents that as a value match, not an override;
- * an override would only be needed if the bare Tailwind utility and the DS token diverged in
- * value, which neither `--spacing-5` nor `--spacing-6` do here).
+ * Padding correction (prior iteration — explicit user-directed, superseded the `--spacing-5`
+ * step above mid-flight): padding moved one real DS token back up, `--spacing-5` (20px) →
+ * `--spacing-6` (24px) (`p-5` → `p-6`). Content column 384px, max-width 432px.
  *
- * Content column stays fixed at 384px (unchanged by this pass — this is a padding-only
- * correction). Max-width falls out arithmetically: 384 + 2×24 = 432px (`max-w-[424px]` →
- * `max-w-[432px]`). Grep-confirmed (again) no step file (`EmailOtpStep.tsx`,
- * `CompleteProfileStep.tsx`, `SignupSuccessStep.tsx`, `SigninSuccessStep.tsx`) hardcodes the
- * old 424px/20px values independently — the sole related mention was a stale comment in
- * `EmailOtpStep.tsx` (updated alongside this change), not a functional class; the OTP row's
- * `justify-center` fix from the prior pass needs no change since the 384px column it balances
- * against is untouched.
+ * Shared-variant refinement pass (this iteration — `ken-auth-redesign` Part B, applies
+ * unconditionally to BOTH V1 and V2, not variant-conditional): padding steps back down one
+ * real DS token, `--spacing-6` (24px) → `--spacing-5` (20px) (`p-6` → `p-5`). Verified against
+ * the actual token, not assumed: `src/vendor/tokens/tokens.css:259` defines
+ * `--spacing-5: 1.25rem` (20px). Tailwind v4's own default `spacing-*` scale (`N × 0.25rem`)
+ * puts its stock `p-5` utility at exactly `1.25rem`/20px too — same value as the DS token — so
+ * the bare Tailwind class is used directly (no `p-[var(--spacing-5)]` override needed).
+ * Content column steps down 384px → 360px (a `--spacing-6`/24px step). Max-width falls out
+ * arithmetically: 360 + 2×20 = 400px (`max-w-[432px]` → `max-w-[400px]`). Grep-confirmed no
+ * step file (`EmailOtpStep.tsx`, `CompleteProfileStep.tsx`, `SignupSuccessStep.tsx`,
+ * `SigninSuccessStep.tsx`) hardcodes an independent content width — every field/button/label
+ * uses `w-full`/`flex-1`, so this one shell change takes effect everywhere. The OTP row is
+ * left-aligned (not centered) per the already-established fix documented in
+ * `EmailOtpStep.tsx` — at 360px that row's 328px fixed width leaves 32px of slack (down from
+ * 56px at 384px), still comfortably fits, no realignment needed.
+ *
+ * Backdrop (verified, not changed): `--semantic-scrim` resolves to `rgba(0, 0, 0, 0.5)`
+ * (`src/vendor/ds/styles/base.css:114`) — a genuinely dark/dimmed 50%-black overlay, not a
+ * too-light/neutral one. No darker DS scrim/overlay token exists in this project's vendored
+ * tokens (grepped `tokens.css` + `base.css` for `scrim`/`overlay` — only this one token).
+ * Kept as-is; `backdrop-blur-sm` alongside it is unchanged from the prior pass.
+ *
+ * Close button (prior iteration — Part B item 1): moved OUTSIDE the padded card content, from
+ * an `absolute top-4 right-4` child of the padded card div (so its position drifted whenever
+ * the card's own padding changed — exactly what happened across the `p-8`→`p-6`→`p-5`→`p-6`
+ * history above) to a sibling of the card, absolutely positioned against a new shared
+ * `relative` OUTER wrapper that also carries the modal's `max-w-[400px]`. That pass landed on
+ * `-top-3 -right-3` with a single `w-9 h-9` circle doing double duty as both the hit area and
+ * the visible surface — half-outside/half-overlapping the card's top-right corner. Because it
+ * no longer lives inside the card's own padding box, future padding changes to the card can
+ * never again move it. Side effect (net improvement, not the goal): it also no longer scrolls
+ * away with the card's internal `overflow-y-auto` on tall content, since it's outside that
+ * scrolling element entirely.
+ *
+ * Close button geometry + hover refinement (this iteration — explicit user-directed fix; the
+ * single-circle `-top-3 -right-3`/`w-9 h-9` shape above read as "stuck to the card corner"
+ * since a 36px circle offset by only 12px overlaps the card by 24px). Two-layer sizing now
+ * used: the outer `<button>` is the full `w-11 h-11` (44px) WCAG 2.5.5 touch target — matching
+ * this project's other established 44px targets (`IconBox.tsx` `size="sm"` docs "44px ×
+ * 44px... Matches V0_lite `size-11`") — but is itself visually transparent (no bg/border/
+ * shadow); a nested `<span>` centered inside it carries the actual visible white circle,
+ * sized down to `w-9 h-9` (36px, within the requested 32–36px range and equal to the prior
+ * iteration's circle size, so only ITS position changes, not its visual scale). Live-measured
+ * (getBoundingClientRect on the card and the visible circle) and iterated to `-top-[50px]
+ * -right-[50px]` on the outer button — with the circle centered 4px inside that 44px box on
+ * every side, this places the visible circle's near edges ~10px outside the card's top and
+ * right edges (within the requested 8–12px range) with zero visual overlap, while the extra
+ * 4px of invisible hit-area padding floats further away from the card (never toward/over it),
+ * so the enlarged hit area cannot intercept clicks meant for card content. Border: added
+ * `border border-black/10` to the visible circle, reusing `vendor/ds/ui/input.tsx`'s exact
+ * existing neutral-border token/opacity (`border-black/10`) rather than inventing a new value.
+ * Hover (restrained, B2B-appropriate — NOT the 180° rotation a more playful product might use):
+ * icon rotates 90° (`group-hover:rotate-90`) over 180ms (`duration-[180ms] ease-out`, within
+ * the requested 150–200ms range) using Tailwind v4's native transform composition (no `group`
+ * needed on a wrapper other than the outer button); "slightly brighter" reuses the existing
+ * `text-black/40`→`hover:text-black` icon-darkening plus two subtle, neutral additions:
+ * `shadow-md`→`shadow-lg` and `border-black/10`→`border-black/20` on the visible circle only —
+ * no color shift toward brand red, no scale/bounce. `group`/`group-hover:` is used throughout
+ * (on the outer button) so hovering anywhere in the enlarged 44px hit area — including the
+ * invisible padding — triggers the visible circle's hover state, not just direct circle hover.
+ * Accessibility unchanged: `onClick`, `aria-label="Close modal"`, and the focus-visible ring
+ * treatment all still live on the outer `<button>` exactly as before.
+ *
+ * Close button chrome removal (this pass — explicit user-directed fix, supersedes the visible
+ * white circle described immediately above): the nested `<span>` carrying `bg-white`/
+ * `border border-black/10`/`shadow-md`/`group-hover:shadow-lg`/`group-hover:border-black/20`
+ * has been removed entirely — only the bare `X` icon renders now, no circular surface behind
+ * it. Eliminated the wrapper `<span>` rather than keeping it as an empty centering shell (less
+ * markup for the same visual result, since the outer `<button>` is already
+ * `flex items-center justify-center`). Everything else about the outer `<button>` is
+ * byte-identical: same `w-11 h-11` 44px hit-area, same `-top-[50px] -right-[50px]` position
+ * (same ~10px outside-the-card gap this was tuned to), same focus-visible ring. The icon's own
+ * treatment is also untouched — `text-black/40` default, `group-hover:text-black`,
+ * `transition-[color,rotate] duration-[180ms] ease-out`, `group-hover:rotate-90` — only the
+ * background chrome around it is gone. Live-verified against the modal's actual backdrop:
+ * the button sits entirely outside the card (above/right of its top-right corner via the
+ * negative offset), so the bare `text-black/40` icon is always painted directly over the
+ * modal's scrim (`--semantic-scrim` ~50% black + `backdrop-blur-sm`, confirmed above) — never
+ * over the card's own white surface. Reads as a legible, if intentionally understated, dark
+ * mark against that scrim (same default-state opacity this icon already used before the white
+ * circle existed behind it); a rough contrast estimate against the flattened scrim tone lands
+ * near, not comfortably above, the WCAG non-text 3:1 threshold — see build report's "Close
+ * button legibility" note for the live-observed read and the estimate behind it.
+ *
+ * Close icon color fix (prior pass — explicit user-directed fix, addressed the legibility
+ * concern flagged immediately above): `text-black/40` → `text-white/80`, and
+ * `group-hover:text-black` → `group-hover:text-white` (full opacity). The transparent circle
+ * background stayed removed (not reintroduced) at that time — only the icon's own color
+ * changed. A dark mark at 40% opacity read with only modest contrast against the ~50%-black
+ * blurred scrim; white at 80% opacity reads clearly against that same dark backdrop. Default is
+ * kept at 80% rather than full white specifically so hover (100% white) still has headroom to
+ * read as "brighter" per the established hover spec above — inverting to black on hover would
+ * contradict that intent and look jarring against a white default. `w-5 h-5`,
+ * `transition-[color,rotate] duration-[180ms] ease-out`, and `group-hover:rotate-90` are all
+ * unchanged by this pass.
+ *
+ * Close button light translucent backing (this pass — explicit user-directed fix,
+ * reintroduces a wrapping `<span>` that was fully removed two passes ago): the icon-only
+ * treatment above read as floating with no backing at all against the scrim — a regression
+ * past "light transparent" into fully bare, not a return to the heavier solid-white +
+ * border + shadow circle from further back (that stays removed). A `<span>` (`w-9 h-9
+ * rounded-full`, matching the already-established 36px-visual-circle-inside-44px-hit-area
+ * pattern) is reintroduced as an `absolute inset-0 m-auto` child of the `<button>` — the
+ * button is itself `position: absolute` (against the outer wrapper), which makes it a valid
+ * containing block for its own absolutely-positioned children, so `inset-0 m-auto` centers
+ * the span inside the button's 44px box with no extra `relative` wrapper needed; being taken
+ * out of flow, it also can't disturb the icon's own flex-centered position (no layout shift).
+ * Unlike the earlier removed circle, this one carries NO `border`/`shadow` — only a light
+ * translucent tint: `bg-white/15` default, `group-hover:bg-white/25` on hover, with its own
+ * `transition-colors duration-150` (a separate, shorter transition from the icon's own
+ * `duration-[180ms]` color/rotate transition, but the same 150–200ms family). Live-verified
+ * via computed-style + real `:hover` match (element-ref-based hover, not raw screenshot
+ * coordinates — see build report): default renders as a soft, barely-there tint clearly
+ * short of solid white; hover brightens subtly in the same direction as the icon's own
+ * `text-white/80`→`text-white` brightening. The icon itself (`text-white/80`,
+ * `group-hover:text-white`, `group-hover:rotate-90`, `duration-[180ms] ease-out`), the
+ * button's 44px hit-area/position/focus-ring, and the `w-9 h-9` span sizing are all otherwise
+ * unchanged.
+ *
+ * Card max-height clearance fix (this pass — confirmed regression, reproduced by direct
+ * measurement, not visual impression): the card's `max-h-[calc(100vh-4rem)]` only reserves
+ * 64px of total vertical slack, splitting to ~32px above/below when the card is centered at
+ * (or near) that cap. The close button sits OUTSIDE the card at `-top-[50px]`, so it needs at
+ * least 50px of clearance above the card's top edge to stay on-screen — 32px isn't enough, and
+ * neither, it turns out, is whatever clearance a step's natural content height happens to leave
+ * once that height gets close to the old cap. Live-measured at 2000x780 on the Complete Profile
+ * step (tallest step: 4 fields + checkbox + button + footer link) before this fix: card height
+ * 700.83px, card top 39.59px, close button top **-10.41px** (confirmed clipped above the
+ * viewport, unclickable in that region). Fix: `max-h-[calc(100vh-4rem)]` ->
+ * `max-h-[calc(100vh-7rem)]` — reserves 112px total (~56px each side when centered), which is
+ * enough headroom for the button's 50px offset plus a small buffer. This works by *lowering*
+ * the cap below that step's natural content height (700.83px), rather than raising it — so the
+ * card gets capped for the first time at short viewports and its own pre-existing
+ * `overflow-y-auto` takes over as the internal-scroll safety net (confirmed: at 780px the card
+ * clips to 668px client height against 701px scroll height, 33px scrolls internally; the close
+ * button, being a sibling outside the scrollable div, is entirely unaffected by that scroll).
+ * Re-measured after the fix, same step, same 2000-wide viewport, three heights: 780px -> card
+ * height 668px (capped), card top 56px, close button top **6px**; 900px -> card height 700.83px
+ * (natural, uncapped — 900-112=788 > 700.83), card top 99.59px, close button top **49.59px**;
+ * 1150px -> card height 700.83px (natural), card top 224.59px, close button top **174.59px**
+ * (unchanged from before the fix, confirming no regression at spacious heights, since the new
+ * cap of 1150-112=1038px still comfortably exceeds the content's natural height). All three
+ * live-verified further via `elementFromPoint` (button unobstructed) and a real dispatched
+ * click sequence (pointerdown/mousedown/pointerup/mouseup/click) that closed the modal. Spot-
+ * checked at 780px on two shorter steps for regression: email/OTP-collecting phase (close
+ * button top 145.58px) and OTP-verifying phase (90.78px), plus the Success step (96.02px) — all
+ * comfortably clear, confirming this was never an issue on shorter steps and remains fine after
+ * the change. The button's own offset/size/icon/hover treatment and the card's `overflow-y-auto`
+ * are both untouched — only this one max-height value changed.
  */
 export function AuthModal({ isOpen, onClose, children, labelledBy }: AuthModalProps) {
   useEffect(() => {
@@ -146,18 +278,18 @@ export function AuthModal({ isOpen, onClose, children, labelledBy }: AuthModalPr
       aria-modal="true"
       aria-labelledby={labelledBy}
     >
-      <div
-        className="bg-white rounded-[var(--radius-card)] max-w-[432px] w-full p-6 relative shadow-2xl animate-in zoom-in-95 duration-200 max-h-[calc(100vh-4rem)] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="relative max-w-[400px] w-full" onClick={(e) => e.stopPropagation()}>
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 w-11 h-11 flex items-center justify-center text-black/40 hover:text-black transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-red)] focus-visible:ring-offset-2 rounded"
+          className="group absolute -top-[50px] -right-[50px] z-10 w-11 h-11 rounded-full flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-red)] focus-visible:ring-offset-2"
           aria-label="Close modal"
         >
-          <X className="w-6 h-6" />
+          <span className="absolute inset-0 m-auto w-9 h-9 rounded-full bg-white/15 transition-colors duration-150 group-hover:bg-white/25" />
+          <X className="w-5 h-5 text-white/80 transition-[color,rotate] duration-[180ms] ease-out group-hover:text-white group-hover:rotate-90" />
         </button>
-        {children}
+        <div className="bg-white rounded-[2.5px] w-full p-5 shadow-2xl animate-in zoom-in-95 duration-200 max-h-[calc(100vh-7rem)] overflow-y-auto">
+          {children}
+        </div>
       </div>
     </div>
   );
